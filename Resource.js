@@ -31,11 +31,13 @@ var Resource=Function.extend(Promise, function () {
 				, LoadHandler: null
 				, ErrorHandler: null
 				, TimeoutHandler: null
+				, Source: null
+				, ObjectUrl: null
 			};
 		});
 	}
 
-	_['protected'].Begin=function (tagName, loadHandler, check, append) {
+	_['protected'].Begin=function (tagName, loadHandler, check, append, sourceUrl) {
 		let $this=_(this);
 		let state=$this.m_state;
 		if (typeof document==='undefined') {
@@ -45,7 +47,9 @@ var Resource=Function.extend(Promise, function () {
 		state.LoadHandler=loadHandler;
 		state.ErrorHandler=$this.HandleError.bind($this);
 		state.TimeoutHandler=$this.HandleTimeout.bind($this);
-		state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
+		if (null===state.Timeout) {
+			state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
+		}
 		if (check) {
 			state.Interval=setInterval(loadHandler, 50);
 			loadHandler();
@@ -66,7 +70,7 @@ var Resource=Function.extend(Promise, function () {
 			state.Element.async=true;
 		}
 		$this.Watch();
-		state.Element.src=state.Url;
+		state.Element.src=undefined===sourceUrl?state.Url:sourceUrl;
 		if (append) {
 			try {
 				(document.head||document.body||document.documentElement).appendChild(state.Element);
@@ -104,6 +108,10 @@ var Resource=Function.extend(Promise, function () {
 		state.Finished=true;
 		clearInterval(state.Interval);
 		clearTimeout(state.Timeout);
+		if (null!==state.ObjectUrl) {
+			URL.revokeObjectURL(state.ObjectUrl);
+			state.ObjectUrl=null;
+		}
 		if (state.Element) {
 			state.Element.removeEventListener('load', state.LoadHandler);
 			state.Element.removeEventListener('error', state.ErrorHandler);
@@ -135,10 +143,41 @@ var Resource=Function.extend(Promise, function () {
 			});
 		}
 
-		_['public'].Start=function () {
+		Module.m_loaded=new Map();
+
+		Module.List=function () {
+			return [...Module.m_loaded.keys()];
+		};
+
+		Module.Read=async function (name) {
+			let resource=Module.m_loaded.get(name);
+			if (undefined===resource) {
+				throw new Error('Module source not found: '+name);
+			}
+			return resource.GetState().Source.text();
+		};
+
+		_['public'].Start=async function () {
 			let $this=_(this);
-			$this.m_checkHandler=$this.Check.bind($this);
-			$this.Begin('script', $this.m_checkHandler, true, true);
+			let state=$this.GetState();
+			state.TimeoutHandler=$this.HandleTimeout.bind($this);
+			state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
+			try {
+				let response=await fetch(state.Url);
+				if (false===response.ok) {
+					throw new Error('Failed to fetch external module: '+state.Url+' (HTTP '+response.status+')');
+				}
+				state.Source=new Blob([await response.blob()], {type:'text/javascript'});
+				if (true===state.Finished) {
+					return;
+				}
+				state.ObjectUrl=URL.createObjectURL(state.Source);
+				$this.m_checkHandler=$this.Check.bind($this);
+				$this.Begin('script', $this.m_checkHandler, true, true, state.ObjectUrl);
+			}
+			catch (error) {
+				$this.Finish(error);
+			}
 		};
 
 		_['private'].Check=async function () {
@@ -168,6 +207,9 @@ var Resource=Function.extend(Promise, function () {
 			}
 			if ((value)&&((!state.ReadyMember)||(value[state.ReadyMember]))) {
 				globalThis[state.Name]=value;
+				if (true===state.Created) {
+					Module.m_loaded.set(state.Name, $this);
+				}
 				$this.Finish(null, value);
 			}
 		};
