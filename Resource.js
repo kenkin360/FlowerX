@@ -5,42 +5,24 @@ var Resource=Function.extend(Promise, function () {
 	Resource=_[Resource];
 
 	function Resource(name, url, readyMember) {
-		if (typeof name==='function') {
+		if ('[object Function]'===Object.prototype.toString.call(name)) {
 			_['base'].call(this, name);
 			return;
 		}
 		let resolve;
 		let reject;
-		_['base'].call(this, (done, fail)=>{
+		_['base'].call(this, (done, fail) => {
 			resolve=done;
 			reject=fail;
 		})(function () {
-			_(this).m_state={
-				Name: name
-				, Url: url
-				, ReadyMember: readyMember
-				, Resolve: resolve
-				, Reject: reject
-				, Element: null
-				, Created: false
-				, Finished: false
-				, Pending: null
-				, Resolved: null
-				, Interval: null
-				, Timeout: null
-				, LoadHandler: null
-				, ErrorHandler: null
-				, TimeoutHandler: null
-				, Source: null
-				, ObjectUrl: null
-			};
+			_(this).m_record=new Record(name, url, readyMember, resolve, reject);
 		});
 	}
 
 	_['protected'].Begin=function (tagName, loadHandler, check, append, sourceUrl) {
 		let $this=_(this);
-		let state=$this.m_state;
-		if (typeof document==='undefined') {
+		let state=$this.m_record;
+		if ('undefined'===typeof document) {
 			$this.Finish(new Error('External resources require a browser environment'));
 			return null;
 		}
@@ -54,12 +36,12 @@ var Resource=Function.extend(Promise, function () {
 			state.Interval=setInterval(loadHandler, 50);
 			loadHandler();
 		}
-		if ((state.Finished)||(state.Pending)) {
+		if ((true===state.Finished)||(null!=state.Pending)) {
 			return null;
 		}
 		let id=state.Name+'-loader';
 		state.Element=document.getElementById(id);
-		if (state.Element) {
+		if (null!=state.Element) {
 			$this.Watch();
 			return state.Element;
 		}
@@ -73,7 +55,7 @@ var Resource=Function.extend(Promise, function () {
 		state.Element.src=undefined===sourceUrl?state.Url:sourceUrl;
 		if (append) {
 			try {
-				(document.head||document.body||document.documentElement).appendChild(state.Element);
+				(document.head??document.body??document.documentElement).appendChild(state.Element);
 			}
 			catch (error) {
 				$this.Finish(error);
@@ -83,13 +65,13 @@ var Resource=Function.extend(Promise, function () {
 	};
 
 	_['protected'].Watch=function () {
-		let state=_(this).m_state;
+		let state=_(this).m_record;
 		state.Element.addEventListener('load', state.LoadHandler);
 		state.Element.addEventListener('error', state.ErrorHandler);
 	};
 
-	_['protected'].GetState=function () {
-		return _(this).m_state;
+	_['protected'].GetRecord=function () {
+		return _(this).m_record;
 	};
 
 	_['protected'].HandleError=function () {
@@ -101,7 +83,7 @@ var Resource=Function.extend(Promise, function () {
 	};
 
 	_['protected'].Finish=function (error, value) {
-		let state=_(this).m_state;
+		let state=_(this).m_record;
 		if (state.Finished) {
 			return;
 		}
@@ -112,12 +94,12 @@ var Resource=Function.extend(Promise, function () {
 			URL.revokeObjectURL(state.ObjectUrl);
 			state.ObjectUrl=null;
 		}
-		if (state.Element) {
+		if (null!=state.Element) {
 			state.Element.removeEventListener('load', state.LoadHandler);
 			state.Element.removeEventListener('error', state.ErrorHandler);
 		}
-		if (error) {
-			if ((state.Created)&&(state.Element)) {
+		if (null!=error) {
+			if ((true===state.Created)&&(null!=state.Element)) {
 				state.Element.remove();
 			}
 			state.Reject(error);
@@ -127,39 +109,125 @@ var Resource=Function.extend(Promise, function () {
 		}
 	};
 
-	_['protected'].m_state=null;
+	_['protected'].m_record=null;
+
+	var Record=Function.extend(Object, function () {
+		var _=this(Record);
+		Record=_[Record];
+
+		function Record(name, url, readyMember, resolve, reject) {
+			_['base'].apply(this, arguments);
+			this.Name=name;
+			this.Url=url;
+			this.ReadyMember=readyMember;
+			this.Resolve=resolve;
+			this.Reject=reject;
+		}
+
+		_['public'].Name=null;
+		_['public'].Url=null;
+		_['public'].ReadyMember=null;
+		_['public'].Resolve=null;
+		_['public'].Reject=null;
+		_['public'].Element=null;
+		_['public'].Created=false;
+		_['public'].Finished=false;
+		_['public'].Pending=null;
+		_['public'].Resolved=null;
+		_['public'].Interval=null;
+		_['public'].Timeout=null;
+		_['public'].LoadHandler=null;
+		_['public'].ErrorHandler=null;
+		_['public'].TimeoutHandler=null;
+		_['public'].Source=null;
+		_['public'].ObjectUrl=null;
+	});
 
 	var Module=Function.extend(Resource, function () {
 		var _=this(Module);
 		Module=_[Module];
 
-		function Module(name) {
-			if (typeof name==='function') {
+		function Module(name, url, readyMember) {
+			if ('[object Function]'===Object.prototype.toString.call(name)) {
 				_['base'].apply(this, arguments);
 				return;
 			}
 			_['base'].apply(this, arguments)(function () {
+				let $this=_(this);
+				let record=$this.GetRecord();
+				if (url instanceof Blob) {
+					record.Source=url;
+					$this.Finish(null, null);
+					return;
+				}
+				if (undefined===url) {
+					$this.Finish(null, null);
+					return;
+				}
 				this.Start();
 			});
 		}
 
-		Module.m_loaded=new Map();
-
-		Module.List=function () {
-			return [...Module.m_loaded.keys()];
+		_['public'].GetName=function () {
+			return _(this).GetRecord().Name;
 		};
 
-		Module.Read=async function (name) {
-			let resource=Module.m_loaded.get(name);
+		_['public'].GetSource=function () {
+			return _(this).GetRecord().Source;
+		};
+
+		_['public'].IsLoaded=function () {
+			return true===_(this).GetRecord().Created;
+		};
+
+		_['public'].Register=function (resource) {
+			let instances=_(this).m_instances;
+			let index=instances.findIndex((entry) => entry.GetName()===resource.GetName());
+			if (index<0) {
+				instances.push(resource);
+			}
+			else {
+				instances[index]=resource;
+			}
+		};
+
+		_['public'].GetInstance=function (name) {
+			return _(this).m_instances.find((entry) => entry.GetName()===name);
+		};
+
+		_['public'].AddSource=function (name, source) {
+			let existing=this.GetInstance(name);
+			if (undefined!==existing) {
+				return existing;
+			}
+			let resource=new Module(name, source);
+			this.Register(resource);
+			return resource;
+		};
+
+		_['public'].Remove=function (name) {
+			let instances=_(this).m_instances;
+			let index=instances.findIndex((entry) => entry.GetName()===name);
+			if (0<=index) {
+				instances.splice(index, 1);
+			}
+		};
+
+		_['public'].List=function () {
+			return _(this).m_instances.map((entry) => entry.GetName());
+		};
+
+		_['public'].Read=async function (name) {
+			let resource=this.GetInstance(name);
 			if (undefined===resource) {
 				throw new Error('Module source not found: '+name);
 			}
-			return resource.GetState().Source.text();
+			return resource.GetSource().text();
 		};
 
 		_['public'].Start=async function () {
 			let $this=_(this);
-			let state=$this.GetState();
+			let state=$this.GetRecord();
 			state.TimeoutHandler=$this.HandleTimeout.bind($this);
 			state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
 			try {
@@ -172,22 +240,21 @@ var Resource=Function.extend(Promise, function () {
 					return;
 				}
 				state.ObjectUrl=URL.createObjectURL(state.Source);
-				$this.m_checkHandler=$this.Check.bind($this);
-				$this.Begin('script', $this.m_checkHandler, true, true, state.ObjectUrl);
+				$this.Begin('script', () => $this.Check(this), true, true, state.ObjectUrl);
 			}
 			catch (error) {
 				$this.Finish(error);
 			}
 		};
 
-		_['private'].Check=async function () {
+		_['protected'].Check=async function (resource) {
 			let $this=_(this);
-			let state=$this.GetState();
+			let state=$this.GetRecord();
 			if (state.Finished) {
 				return;
 			}
-			let value=state.Resolved||globalThis[state.Name];
-			if ((value)&&(typeof value.then==='function')) {
+			let value=state.Resolved??globalThis[state.Name];
+			if ((null!=value)&&('[object Function]'===Object.prototype.toString.call(value.then))) {
 				if (value===state.Pending) {
 					return;
 				}
@@ -201,20 +268,22 @@ var Resource=Function.extend(Promise, function () {
 				}
 				if (state.Pending===value) {
 					state.Pending=null;
-					await $this.Check();
+					await $this.Check(resource);
 				}
 				return;
 			}
-			if ((value)&&((!state.ReadyMember)||(value[state.ReadyMember]))) {
-				globalThis[state.Name]=value;
+			if ((null!=value)&&((undefined===state.ReadyMember)||(null!=value[state.ReadyMember]))) {
 				if (true===state.Created) {
-					Module.m_loaded.set(state.Name, $this);
+					Module.Default.Register(resource);
 				}
 				$this.Finish(null, value);
 			}
 		};
 
-		_['private'].m_checkHandler=null;
+		_['protected'].m_instances=null;
+
+		Module.Default=new Module();
+		_(Module.Default).m_instances=[];
 	});
 
 	var Picture=Function.extend(Resource, function () {
@@ -222,7 +291,7 @@ var Resource=Function.extend(Promise, function () {
 		Picture=_[Picture];
 
 		function Picture(name) {
-			if (typeof name==='function') {
+			if ('[object Function]'===Object.prototype.toString.call(name)) {
 				_['base'].apply(this, arguments);
 				return;
 			}
@@ -233,24 +302,24 @@ var Resource=Function.extend(Promise, function () {
 
 		_['public'].Start=function () {
 			let $this=_(this);
-			$this.m_loadHandler=$this.Complete.bind($this);
-			let element=$this.Begin('img', $this.m_loadHandler, false, false);
-			if ((element)&&(element.complete)) {
-				$this.m_loadHandler();
+			let loadHandler=$this.Complete.bind($this);
+			let element=$this.Begin('img', loadHandler, false, false);
+			if ((null!=element)&&(true===element.complete)) {
+				loadHandler();
 			}
 		};
 
-		_['private'].Complete=async function () {
+		_['protected'].Complete=async function () {
 			let $this=_(this);
-			let state=$this.GetState();
+			let state=$this.GetRecord();
 			if (state.Finished) {
 				return;
 			}
 			try {
-				if (typeof state.Element.decode==='function') {
+				if (undefined!==state.Element.decode) {
 					await state.Element.decode();
 				}
-				if (!state.Element.naturalWidth) {
+				if (0===state.Element.naturalWidth) {
 					throw new Error('Failed to decode external picture');
 				}
 			}
@@ -261,7 +330,6 @@ var Resource=Function.extend(Promise, function () {
 			$this.Finish(null, state.Element);
 		};
 
-		_['private'].m_loadHandler=null;
 	});
 
 	Resource.Module=Module;
