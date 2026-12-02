@@ -15,63 +15,67 @@ var Resource=Function.extend(Promise, function () {
 			resolve=done;
 			reject=fail;
 		})(function () {
-			_(this).m_record=new Record(name, url, readyMember, resolve, reject);
+			let $this=_(this);
+			$this.m_name=name;
+			$this.m_url=url;
+			$this.m_readyMember=readyMember;
+			$this.m_resolve=resolve;
+			$this.m_reject=reject;
 		});
 	}
 
 	_['protected'].Begin=function (tagName, loadHandler, check, append, sourceUrl) {
 		let $this=_(this);
-		let state=$this.m_record;
 		if ('undefined'===typeof document) {
 			$this.Finish(new Error('External resources require a browser environment'));
 			return null;
 		}
-		state.LoadHandler=loadHandler;
-		state.ErrorHandler=$this.HandleError.bind($this);
-		state.TimeoutHandler=$this.HandleTimeout.bind($this);
-		if (null===state.Timeout) {
-			state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
+		$this.m_loadHandler=loadHandler;
+		$this.m_errorHandler=$this.HandleError.bind($this);
+		$this.m_timeoutHandler=$this.HandleTimeout.bind($this);
+		if (null===$this.m_timeout) {
+			$this.m_timeout=setTimeout($this.m_timeoutHandler, 15e3);
 		}
 		if (check) {
-			state.Interval=setInterval(loadHandler, 50);
+			$this.m_interval=setInterval(loadHandler, 50);
 			loadHandler();
 		}
-		if ((true===state.Finished)||(null!=state.Pending)) {
+		if ((true===$this.m_finished)||(null!=$this.m_pending)) {
 			return null;
 		}
-		let id=state.Name+'-loader';
-		state.Element=document.getElementById(id);
-		if (null!=state.Element) {
+		let id=$this.m_name+'-loader';
+		$this.m_element=document.getElementById(id);
+		if (null!=$this.m_element) {
 			$this.Watch();
-			return state.Element;
+			return $this.m_element;
 		}
-		state.Element=document.createElement(tagName);
-		state.Created=true;
-		state.Element.id=id;
-		if ('async' in state.Element) {
-			state.Element.async=true;
+		$this.m_element=document.createElement(tagName);
+		$this.m_created=true;
+		$this.m_element.id=id;
+		if ('async' in $this.m_element) {
+			$this.m_element.async=true;
 		}
 		$this.Watch();
-		state.Element.src=undefined===sourceUrl?state.Url:sourceUrl;
+		$this.m_element.src=undefined===sourceUrl?$this.m_url:sourceUrl;
 		if (append) {
 			try {
-				(document.head??document.body??document.documentElement).appendChild(state.Element);
+				(document.head??document.body??document.documentElement).appendChild($this.m_element);
 			}
 			catch (error) {
 				$this.Finish(error);
 			}
 		}
-		return state.Element;
+		return $this.m_element;
 	};
 
 	_['protected'].Watch=function () {
-		let state=_(this).m_record;
-		state.Element.addEventListener('load', state.LoadHandler);
-		state.Element.addEventListener('error', state.ErrorHandler);
+		let $this=_(this);
+		$this.m_element.addEventListener('load', $this.m_loadHandler);
+		$this.m_element.addEventListener('error', $this.m_errorHandler);
 	};
 
-	_['protected'].GetRecord=function () {
-		return _(this).m_record;
+	_['protected'].GetResource=function () {
+		return _(this);
 	};
 
 	_['protected'].HandleError=function () {
@@ -83,65 +87,49 @@ var Resource=Function.extend(Promise, function () {
 	};
 
 	_['protected'].Finish=function (error, value) {
-		let state=_(this).m_record;
-		if (state.Finished) {
+		let $this=_(this);
+		if (true===$this.m_finished) {
 			return;
 		}
-		state.Finished=true;
-		clearInterval(state.Interval);
-		clearTimeout(state.Timeout);
-		if (null!==state.ObjectUrl) {
-			URL.revokeObjectURL(state.ObjectUrl);
-			state.ObjectUrl=null;
+		$this.m_finished=true;
+		clearInterval($this.m_interval);
+		clearTimeout($this.m_timeout);
+		if (null!==$this.m_objectUrl) {
+			URL.revokeObjectURL($this.m_objectUrl);
+			$this.m_objectUrl=null;
 		}
-		if (null!=state.Element) {
-			state.Element.removeEventListener('load', state.LoadHandler);
-			state.Element.removeEventListener('error', state.ErrorHandler);
+		if (null!=$this.m_element) {
+			$this.m_element.removeEventListener('load', $this.m_loadHandler);
+			$this.m_element.removeEventListener('error', $this.m_errorHandler);
 		}
 		if (null!=error) {
-			if ((true===state.Created)&&(null!=state.Element)) {
-				state.Element.remove();
+			if ((true===$this.m_created)&&(null!=$this.m_element)) {
+				$this.m_element.remove();
 			}
-			state.Reject(error);
+			$this.m_reject(error);
 		}
 		else {
-			state.Resolve(value);
+			$this.m_resolve(value);
 		}
 	};
 
-	_['protected'].m_record=null;
-
-	var Record=Function.extend(Object, function () {
-		var _=this(Record);
-		Record=_[Record];
-
-		function Record(name, url, readyMember, resolve, reject) {
-			_['base'].apply(this, arguments);
-			this.Name=name;
-			this.Url=url;
-			this.ReadyMember=readyMember;
-			this.Resolve=resolve;
-			this.Reject=reject;
-		}
-
-		_['public'].Name=null;
-		_['public'].Url=null;
-		_['public'].ReadyMember=null;
-		_['public'].Resolve=null;
-		_['public'].Reject=null;
-		_['public'].Element=null;
-		_['public'].Created=false;
-		_['public'].Finished=false;
-		_['public'].Pending=null;
-		_['public'].Resolved=null;
-		_['public'].Interval=null;
-		_['public'].Timeout=null;
-		_['public'].LoadHandler=null;
-		_['public'].ErrorHandler=null;
-		_['public'].TimeoutHandler=null;
-		_['public'].Source=null;
-		_['public'].ObjectUrl=null;
-	});
+	_['protected'].m_name=null;
+	_['protected'].m_url=null;
+	_['protected'].m_readyMember=null;
+	_['protected'].m_resolve=null;
+	_['protected'].m_reject=null;
+	_['protected'].m_element=null;
+	_['protected'].m_created=false;
+	_['protected'].m_finished=false;
+	_['protected'].m_pending=null;
+	_['protected'].m_resolved=null;
+	_['protected'].m_interval=null;
+	_['protected'].m_timeout=null;
+	_['protected'].m_loadHandler=null;
+	_['protected'].m_errorHandler=null;
+	_['protected'].m_timeoutHandler=null;
+	_['protected'].m_source=null;
+	_['protected'].m_objectUrl=null;
 
 	var Module=Function.extend(Resource, function () {
 		var _=this(Module);
@@ -154,9 +142,9 @@ var Resource=Function.extend(Promise, function () {
 			}
 			_['base'].apply(this, arguments)(function () {
 				let $this=_(this);
-				let record=$this.GetRecord();
+				let resource=$this.GetResource();
 				if (url instanceof Blob) {
-					record.Source=url;
+					resource.m_source=url;
 					$this.Finish(null, null);
 					return;
 				}
@@ -169,15 +157,15 @@ var Resource=Function.extend(Promise, function () {
 		}
 
 		_['public'].GetName=function () {
-			return _(this).GetRecord().Name;
+			return _(this).GetResource().m_name;
 		};
 
 		_['public'].GetSource=function () {
-			return _(this).GetRecord().Source;
+			return _(this).GetResource().m_source;
 		};
 
 		_['public'].IsLoaded=function () {
-			return true===_(this).GetRecord().Created;
+			return true===_(this).GetResource().m_created;
 		};
 
 		_['public'].Register=function (resource) {
@@ -227,54 +215,54 @@ var Resource=Function.extend(Promise, function () {
 
 		_['public'].Start=async function () {
 			let $this=_(this);
-			let state=$this.GetRecord();
-			state.TimeoutHandler=$this.HandleTimeout.bind($this);
-			state.Timeout=setTimeout(state.TimeoutHandler, 15e3);
+			let resource=$this.GetResource();
+			resource.m_timeoutHandler=$this.HandleTimeout.bind($this);
+			resource.m_timeout=setTimeout(resource.m_timeoutHandler, 15e3);
 			try {
-				let response=await fetch(state.Url);
+				let response=await fetch(resource.m_url);
 				if (false===response.ok) {
-					throw new Error('Failed to fetch external module: '+state.Url+' (HTTP '+response.status+')');
+					throw new Error('Failed to fetch external module: '+resource.m_url+' (HTTP '+response.status+')');
 				}
-				state.Source=new Blob([await response.blob()], {type:'text/javascript'});
-				if (true===state.Finished) {
+				resource.m_source=new Blob([await response.blob()], {type:'text/javascript'});
+				if (true===resource.m_finished) {
 					return;
 				}
-				state.ObjectUrl=URL.createObjectURL(state.Source);
-				$this.Begin('script', () => $this.Check(this), true, true, state.ObjectUrl);
+				resource.m_objectUrl=URL.createObjectURL(resource.m_source);
+				$this.Begin('script', () => $this.Check(this), true, true, resource.m_objectUrl);
 			}
 			catch (error) {
 				$this.Finish(error);
 			}
 		};
 
-		_['protected'].Check=async function (resource) {
+		_['protected'].Check=async function (instance) {
 			let $this=_(this);
-			let state=$this.GetRecord();
-			if (state.Finished) {
+			let resource=$this.GetResource();
+			if (true===resource.m_finished) {
 				return;
 			}
-			let value=state.Resolved??globalThis[state.Name];
+			let value=resource.m_resolved??globalThis[resource.m_name];
 			if ((null!=value)&&('[object Function]'===Object.prototype.toString.call(value.then))) {
-				if (value===state.Pending) {
+				if (value===resource.m_pending) {
 					return;
 				}
-				state.Pending=value;
+				resource.m_pending=value;
 				try {
-					state.Resolved=await value;
+					resource.m_resolved=await value;
 				}
 				catch (error) {
 					$this.Finish(error);
 					return;
 				}
-				if (state.Pending===value) {
-					state.Pending=null;
-					await $this.Check(resource);
+				if (resource.m_pending===value) {
+					resource.m_pending=null;
+					await $this.Check(instance);
 				}
 				return;
 			}
-			if ((null!=value)&&((undefined===state.ReadyMember)||(null!=value[state.ReadyMember]))) {
-				if (true===state.Created) {
-					Module.Default.Register(resource);
+			if ((null!=value)&&((undefined===resource.m_readyMember)||(null!=value[resource.m_readyMember]))) {
+				if (true===resource.m_created) {
+					Module.Default.Register(instance);
 				}
 				$this.Finish(null, value);
 			}
@@ -311,15 +299,15 @@ var Resource=Function.extend(Promise, function () {
 
 		_['protected'].Complete=async function () {
 			let $this=_(this);
-			let state=$this.GetRecord();
-			if (state.Finished) {
+			let resource=$this.GetResource();
+			if (true===resource.m_finished) {
 				return;
 			}
 			try {
-				if (undefined!==state.Element.decode) {
-					await state.Element.decode();
+				if (undefined!==resource.m_element.decode) {
+					await resource.m_element.decode();
 				}
-				if (0===state.Element.naturalWidth) {
+				if (0===resource.m_element.naturalWidth) {
 					throw new Error('Failed to decode external picture');
 				}
 			}
@@ -327,7 +315,7 @@ var Resource=Function.extend(Promise, function () {
 				$this.Finish(error);
 				return;
 			}
-			$this.Finish(null, state.Element);
+			$this.Finish(null, resource.m_element);
 		};
 
 	});
