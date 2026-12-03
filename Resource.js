@@ -95,8 +95,12 @@ var Resource=Function.extend(Promise, function () {
 			return resourceMembers(this).m_source;
 		};
 
+		_['public'].SetSource=function (source) {
+			resourceMembers(this).m_source=source;
+		};
+
 		_['public'].IsLoaded=function () {
-			return null!=resourceMembers(this).m_element;
+			return (this===Module.Default)||(null!=resourceMembers(this).m_element);
 		};
 
 		_['public'].Register=function (resource) {
@@ -141,7 +145,12 @@ var Resource=Function.extend(Promise, function () {
 			if (undefined===resource) {
 				throw new Error('Module source not found: '+name);
 			}
-			return resource.GetSource().text();
+			let source=resource.GetSource();
+			if ((resource===Module.Default)&&(null===source)) {
+				source=await (await fetch(import.meta.url)).blob();
+				resource.SetSource(source);
+			}
+			return source.text();
 		};
 
 		_['public'].Start=async function () {
@@ -193,8 +202,8 @@ var Resource=Function.extend(Promise, function () {
 
 		_['protected'].m_instances=null;
 
-		Module.Default=new Module();
-		_(Module.Default).m_instances=[];
+		Module.Default=new Module('Resource');
+		_(Module.Default).m_instances=[Module.Default];
 	});
 
 	var Picture=Function.extend(Resource, function () {
