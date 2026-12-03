@@ -61,6 +61,8 @@ var Resource=Function.extend(Promise, function () {
 	_['protected'].m_timeout=null;
 	_['protected'].m_source=null;
 	_['protected'].m_objectUrl=null;
+	_['protected'].m_previous=undefined;
+	_['protected'].m_value=undefined;
 
 	var Module=Function.extend(Resource, function () {
 		var _=this(Module);
@@ -74,6 +76,10 @@ var Resource=Function.extend(Promise, function () {
 			_['base'].apply(this, arguments)(function () {
 				let $this=_(this);
 				let resource=resourceMembers(this);
+				resource.m_previous=globalThis[name];
+				if (undefined!==Module.Default) {
+					Module.Default.Register(this);
+				}
 				if (url instanceof Blob) {
 					resource.m_source=url;
 					$this.Finish(null, null);
@@ -99,31 +105,47 @@ var Resource=Function.extend(Promise, function () {
 			return resourceMembers(this).m_readyMember;
 		};
 
+		_['public'].GetValue=function () {
+			return resourceMembers(this).m_value;
+		};
+
 		_['public'].SetSource=function (source) {
 			resourceMembers(this).m_source=source;
 		};
 
 		_['public'].IsLoaded=function () {
-			return (this===Module.Default)||(null!=resourceMembers(this).m_element);
+			return (this===Module.Default)||(undefined!==resourceMembers(this).m_value);
 		};
 
 		_['public'].Register=function (resource) {
-			_(this).m_instances.push(resource);
+			let instances=_(this).m_instances;
+			if (false===instances.includes(resource)) {
+				instances.push(resource);
+			}
+		};
+
+		_['public'].GetInstances=function (name) {
+			return _(this).m_instances.filter((entry) => entry.GetName()===name);
 		};
 
 		_['public'].GetInstance=function (name) {
-			return _(this).m_instances.findLast((entry) => entry.GetName()===name);
+			let value=globalThis[name];
+			if (undefined===value) {
+				return undefined;
+			}
+			return this.GetInstances(name).findLast((entry) => entry.GetValue()===value);
 		};
 
 		_['public'].AddSource=function (name, source) {
-			let resource=new Module(name, source);
-			this.Register(resource);
-			return resource;
+			return new Module(name, source);
 		};
 
-		_['public'].Remove=function (name) {
+		_['public'].Remove=function (resource) {
+			if (false===(resource instanceof Module)) {
+				resource=this.GetInstance(resource)??this.GetInstances(resource).at(-1);
+			}
 			let instances=_(this).m_instances;
-			let index=instances.findLastIndex((entry) => entry.GetName()===name);
+			let index=instances.indexOf(resource);
 			if (0<=index) {
 				instances.splice(index, 1);
 			}
@@ -134,7 +156,7 @@ var Resource=Function.extend(Promise, function () {
 		};
 
 		_['public'].Read=async function (name) {
-			let resource=this.GetInstance(name);
+			let resource=name instanceof Module?name:this.GetInstance(name)??this.GetInstances(name).at(-1);
 			if (undefined===resource) {
 				throw new Error('Module source not found: '+name);
 			}
@@ -159,23 +181,17 @@ var Resource=Function.extend(Promise, function () {
 				if (true===resource.m_finished) {
 					return;
 				}
-				let capture=`\n;document.currentScript.dispatchEvent(new CustomEvent('ResourceModuleValue', {detail:'undefined'===typeof ${resource.m_name}?undefined:${resource.m_name}}));`;
-				resource.m_objectUrl=URL.createObjectURL(new Blob([resource.m_source, capture], {type:'text/javascript'}));
+				resource.m_objectUrl=URL.createObjectURL(resource.m_source);
 				let element=document.createElement('script');
-				let value;
 				resource.m_element=element;
 				element.id=resource.m_name+'-loader';
 				element.async=true;
-				element.addEventListener('ResourceModuleValue', (event) => {
-					value=event.detail;
-				}, {once:true});
 				element.onload=async () => {
 					try {
-						let ready=await $this.Check(value);
+						let ready=await $this.Check(globalThis[resource.m_name]);
 						if (true===resource.m_finished) {
 							return;
 						}
-						Module.Default.Register(this);
 						$this.Finish(null, ready);
 					}
 					catch (error) {
@@ -192,11 +208,15 @@ var Resource=Function.extend(Promise, function () {
 		};
 
 		_['protected'].Check=async function (value) {
-			let ready=await value;
 			let resource=resourceMembers(this);
+			if (value===resource.m_previous) {
+				throw new Error('Module did not define a new value: '+resource.m_name);
+			}
+			let ready=await value;
 			if ((null==ready)||((undefined!==resource.m_readyMember)&&(null==ready[resource.m_readyMember]))) {
 				throw new Error('Module did not expose a ready value: '+resource.m_name);
 			}
+			resource.m_value=value;
 			return ready;
 		};
 
@@ -204,6 +224,7 @@ var Resource=Function.extend(Promise, function () {
 
 		Module.Default=new Module('Resource');
 		_(Module.Default).m_instances=[Module.Default];
+		resourceMembers(Module.Default).m_value=Resource;
 	});
 
 	var Picture=Function.extend(Resource, function () {
