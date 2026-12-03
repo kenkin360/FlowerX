@@ -95,6 +95,10 @@ var Resource=Function.extend(Promise, function () {
 			return resourceMembers(this).m_source;
 		};
 
+		_['public'].GetReadyMember=function () {
+			return resourceMembers(this).m_readyMember;
+		};
+
 		_['public'].SetSource=function (source) {
 			resourceMembers(this).m_source=source;
 		};
@@ -104,25 +108,14 @@ var Resource=Function.extend(Promise, function () {
 		};
 
 		_['public'].Register=function (resource) {
-			let instances=_(this).m_instances;
-			let index=instances.findIndex((entry) => entry.GetName()===resource.GetName());
-			if (index<0) {
-				instances.push(resource);
-			}
-			else {
-				instances[index]=resource;
-			}
+			_(this).m_instances.push(resource);
 		};
 
 		_['public'].GetInstance=function (name) {
-			return _(this).m_instances.find((entry) => entry.GetName()===name);
+			return _(this).m_instances.findLast((entry) => entry.GetName()===name);
 		};
 
 		_['public'].AddSource=function (name, source) {
-			let existing=this.GetInstance(name);
-			if (undefined!==existing) {
-				return existing;
-			}
 			let resource=new Module(name, source);
 			this.Register(resource);
 			return resource;
@@ -130,7 +123,7 @@ var Resource=Function.extend(Promise, function () {
 
 		_['public'].Remove=function (name) {
 			let instances=_(this).m_instances;
-			let index=instances.findIndex((entry) => entry.GetName()===name);
+			let index=instances.findLastIndex((entry) => entry.GetName()===name);
 			if (0<=index) {
 				instances.splice(index, 1);
 			}
@@ -166,12 +159,29 @@ var Resource=Function.extend(Promise, function () {
 				if (true===resource.m_finished) {
 					return;
 				}
-				resource.m_objectUrl=URL.createObjectURL(resource.m_source);
+				let capture=`\n;document.currentScript.dispatchEvent(new CustomEvent('ResourceModuleValue', {detail:'undefined'===typeof ${resource.m_name}?undefined:${resource.m_name}}));`;
+				resource.m_objectUrl=URL.createObjectURL(new Blob([resource.m_source, capture], {type:'text/javascript'}));
 				let element=document.createElement('script');
+				let value;
 				resource.m_element=element;
 				element.id=resource.m_name+'-loader';
 				element.async=true;
-				element.onload=() => $this.Check(this);
+				element.addEventListener('ResourceModuleValue', (event) => {
+					value=event.detail;
+				}, {once:true});
+				element.onload=async () => {
+					try {
+						let ready=await $this.Check(value);
+						if (true===resource.m_finished) {
+							return;
+						}
+						Module.Default.Register(this);
+						$this.Finish(null, ready);
+					}
+					catch (error) {
+						$this.Finish(error);
+					}
+				};
 				element.onerror=() => $this.Finish(new Error('Failed to load external module: '+resource.m_name));
 				element.src=resource.m_objectUrl;
 				(document.head??document.body??document.documentElement).appendChild(element);
@@ -181,23 +191,13 @@ var Resource=Function.extend(Promise, function () {
 			}
 		};
 
-		_['protected'].Check=async function (instance) {
-			let $this=_(this);
-			let resource=resourceMembers(instance);
-			try {
-				let value=await globalThis[resource.m_name];
-				if (true===resource.m_finished) {
-					return;
-				}
-				if ((null==value)||((undefined!==resource.m_readyMember)&&(null==value[resource.m_readyMember]))) {
-					throw new Error('Module did not expose a ready value: '+resource.m_name);
-				}
-				Module.Default.Register(instance);
-				$this.Finish(null, value);
+		_['protected'].Check=async function (value) {
+			let ready=await value;
+			let resource=resourceMembers(this);
+			if ((null==ready)||((undefined!==resource.m_readyMember)&&(null==ready[resource.m_readyMember]))) {
+				throw new Error('Module did not expose a ready value: '+resource.m_name);
 			}
-			catch (error) {
-				$this.Finish(error);
-			}
+			return ready;
 		};
 
 		_['protected'].m_instances=null;
