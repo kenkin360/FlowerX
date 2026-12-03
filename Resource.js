@@ -3,6 +3,7 @@ import './Function.extend.js';
 var Resource=Function.extend(Promise, function () {
 	var _=this(Resource);
 	Resource=_[Resource];
+	var resourceMembers=_;
 
 	function Resource(name, url, readyMember) {
 		if ('[object Function]'===Object.prototype.toString.call(name)) {
@@ -74,10 +75,6 @@ var Resource=Function.extend(Promise, function () {
 		$this.m_element.addEventListener('error', $this.m_errorHandler);
 	};
 
-	_['protected'].GetResource=function () {
-		return _(this);
-	};
-
 	_['protected'].HandleError=function () {
 		_(this).Finish(new Error('Failed to load external resource'));
 	};
@@ -142,7 +139,7 @@ var Resource=Function.extend(Promise, function () {
 			}
 			_['base'].apply(this, arguments)(function () {
 				let $this=_(this);
-				let resource=$this.GetResource();
+				let resource=resourceMembers(this);
 				if (url instanceof Blob) {
 					resource.m_source=url;
 					$this.Finish(null, null);
@@ -157,15 +154,15 @@ var Resource=Function.extend(Promise, function () {
 		}
 
 		_['public'].GetName=function () {
-			return _(this).GetResource().m_name;
+			return resourceMembers(this).m_name;
 		};
 
 		_['public'].GetSource=function () {
-			return _(this).GetResource().m_source;
+			return resourceMembers(this).m_source;
 		};
 
 		_['public'].IsLoaded=function () {
-			return true===_(this).GetResource().m_created;
+			return true===resourceMembers(this).m_created;
 		};
 
 		_['public'].Register=function (resource) {
@@ -215,7 +212,7 @@ var Resource=Function.extend(Promise, function () {
 
 		_['public'].Start=async function () {
 			let $this=_(this);
-			let resource=$this.GetResource();
+			let resource=resourceMembers(this);
 			resource.m_timeoutHandler=$this.HandleTimeout.bind($this);
 			resource.m_timeout=setTimeout(resource.m_timeoutHandler, 15e3);
 			try {
@@ -237,7 +234,7 @@ var Resource=Function.extend(Promise, function () {
 
 		_['protected'].Check=async function (instance) {
 			let $this=_(this);
-			let resource=$this.GetResource();
+			let resource=resourceMembers(instance);
 			if (true===resource.m_finished) {
 				return;
 			}
@@ -299,7 +296,7 @@ var Resource=Function.extend(Promise, function () {
 
 		_['protected'].Complete=async function () {
 			let $this=_(this);
-			let resource=$this.GetResource();
+			let resource=resourceMembers(this);
 			if (true===resource.m_finished) {
 				return;
 			}
