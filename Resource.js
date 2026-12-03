@@ -6,7 +6,7 @@ var Resource=Function.extend(Promise, function () {
 	var resourceMembers=_;
 
 	function Resource(name, url, readyMember) {
-		if ('[object Function]'===Object.prototype.toString.call(name)) {
+		if (name instanceof Function) {
 			_['base'].call(this, name);
 			return;
 		}
@@ -67,7 +67,7 @@ var Resource=Function.extend(Promise, function () {
 		Module=_[Module];
 
 		function Module(name, url, readyMember) {
-			if ('[object Function]'===Object.prototype.toString.call(name)) {
+			if (name instanceof Function) {
 				_['base'].apply(this, arguments);
 				return;
 			}
@@ -202,7 +202,7 @@ var Resource=Function.extend(Promise, function () {
 		Picture=_[Picture];
 
 		function Picture(name) {
-			if ('[object Function]'===Object.prototype.toString.call(name)) {
+			if (name instanceof Function) {
 				_['base'].apply(this, arguments);
 				return;
 			}
