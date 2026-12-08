@@ -50,7 +50,7 @@ var App=Function.extend(React.Component, function () {
 			, Error: null
 		};
 		component.forceUpdate();
-		Bundle.Load(function (progress) {
+		Bundle.LoadAsync(function (progress) {
 			let app=_(component);
 			app.m_progress=progress;
 			if (progress.Value!==null) {
