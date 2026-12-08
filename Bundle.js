@@ -9,61 +9,20 @@ var Bundle=Function.extend(Function, function () {
 		_['base'].apply(this, arguments);
 	}
 
-	Bundle.Load=async function (onProgress) {
+	Bundle.LoadAsync=async function (onProgress) {
 		let loaded={};
 		let total=Bundle.Config.length;
 		let completed=0;
 		for(let i=total; i-->0; ) {
-			let [key, url, readyMember]=Bundle.Config[i];
-			let file=url.split(/[?#]/)[0].split('/').pop();
-			let progress={
-				Key: key
-				, File: file
-				, Completed: completed
-				, Total: total
-				, Value: null
-				, Error: null
-			};
+			let [key, url]=Bundle.Config[i];
+			let progress={Key:key, File:url.split(/[?#]/)[0].split('/').pop(), Completed:completed, Total:total, Value:null, Error:null};
 			onProgress?.(progress);
-			try {
-				let value=await Bundle.Create(key, url, readyMember);
-				loaded[key]=value;
-				completed++;
-				onProgress?.({
-					...progress
-					, Completed: completed
-					, Value: value
-				});
-			}
-			catch (error) {
-				onProgress?.({
-					...progress
-					, Error: error
-				});
-				throw error;
-			}
+			let Type=/\.(png|jpg|jpeg|webp|gif|svg)(?:[?#]|$)/i.test(url)?Resource.Picture:Resource.Module;
+			let resource=await Type.CreateAsync(key, url);
+			loaded[key]=await resource.GetValue();
+			onProgress?.({...progress, Completed:++completed, Value:loaded[key]});
 		}
 		return loaded;
-	};
-
-	Bundle.Create=function (name, url, readyMember) {
-		let path=url.split(/[?#]/)[0];
-		let extension=path.slice(path.lastIndexOf('.')+1).toLowerCase();
-		let Type=Bundle.Types[extension];
-		if (!Type) {
-			throw new Error('Unsupported external resource type: '+extension);
-		}
-		return new Type(name, url, readyMember);
-	};
-
-	Bundle.Types={
-		js: Resource.Module
-		, png: Resource.Picture
-		, jpg: Resource.Picture
-		, jpeg: Resource.Picture
-		, webp: Resource.Picture
-		, gif: Resource.Picture
-		, svg: Resource.Picture
 	};
 
 	Bundle.FlowerX=function (x) {
@@ -122,7 +81,7 @@ var Bundle=Function.extend(Function, function () {
 		, ['promptTemplate', Bundle.FlowerX('views/prompt.html.js')]
 		, ['galleryTemplate', Bundle.FlowerX('views/gallery.html.js')]
 		, ['editorTemplate', Bundle.FlowerX('views/editor.html.js')]
-		, ['cv', 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js/dist/opencv.js', 'Mat']
+		, ['cv', 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js/dist/opencv.js']
 		, ['splashPicture', Bundle.FlowerX('images/splash.png')]
 		, ['splashTemplate', Bundle.FlowerX('views/splash.html.js')]
 	];
