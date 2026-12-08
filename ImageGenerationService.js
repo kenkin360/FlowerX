@@ -398,6 +398,7 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 
 	_['private'].GenerateTiled=async function (source, options, cancellation) {
 		let $this=_(this);
+		let cv=await globalThis.cv;
 		if ((!cv)||(!cv.Mat)||(!cv.MatVector)||(!cv.calcHist)||(!cv.matchTemplate)||(!cv.Canny)||(!cv.dilate)||(!cv.imread)) {
 			throw new Error('OpenCV.js is unavailable');
 		}
