@@ -218,10 +218,11 @@ var FlowImageService=Function.extend(Object, function () {
 			aspectRatio
 			, modelDisplayName: options.ModelDisplayName
 		});
+		let content=((result.base64===undefined)||(result.mimeType===undefined))?await (Flow.media).getBase64({mediaId:result.mediaId}):result;
 		return new RefinedImage({
 			Id: result.mediaId||crypto.randomUUID()
-			, DataUrl: `data:${result.mimeType};base64,${result.base64}`
-			, Base64: result.base64
+			, DataUrl: `data:${content.mimeType};base64,${content.base64}`
+			, Base64: content.base64
 			, SketchBase64: sketchBase64
 			, Prompt: options.Prompt
 			, Timestamp: Date.now()
