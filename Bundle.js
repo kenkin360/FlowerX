@@ -10,8 +10,8 @@ var Bundle=Function.extend(Function, function () {
 	}
 
 	Bundle.HandleGlobalQuirks=async function(name){
-		if(globalThis[key] instanceof Promise){
-			globalThis[key]=await globalThis[key];
+		if(globalThis[name] instanceof Promise){
+			globalThis[name]=await globalThis[name];
 		}
 	};
 
