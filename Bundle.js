@@ -9,6 +9,12 @@ var Bundle=Function.extend(Function, function () {
 		_['base'].apply(this, arguments);
 	}
 
+	Bundle.HandleGlobalQuirks=async function(name){
+		if(globalThis[key] instanceof Promise){
+			globalThis[key]=await globalThis[key];
+		}
+	};
+
 	Bundle.LoadAsync=async function (onProgress) {
 		let loaded={};
 		let total=Bundle.Config.length;
@@ -20,6 +26,7 @@ var Bundle=Function.extend(Function, function () {
 			let Type=/\.(png|jpg|jpeg|webp|gif|svg)(?:[?#]|$)/i.test(url)?Resource.Picture:Resource.Module;
 			let resource=await Type.CreateAsync(key, url);
 			loaded[key]=await resource.GetValue();
+			await Bundle.HandleGlobalQuirks(key);
 			onProgress?.({...progress, Completed:++completed, Value:loaded[key]});
 		}
 		return loaded;
