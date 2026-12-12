@@ -300,7 +300,7 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 		}
 	};
 
-	_['private'].GeneratePanel=async function (image, prepared, markerColor, aspectRatio, options, cancellation, cv) {
+	_['private'].GeneratePanel=async function (image, prepared, markerColor, aspectRatio, options, cancellation, cv, collectionId) {
 		let $this=_(this);
 		let {column, row, plan, flipX, flipY, rowIndex, columnIndex}=prepared;
 		let sourceName=options.SourceName||'Untitled Image';
@@ -309,11 +309,13 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 				base64: prepared.localBase64
 				, mimeType: 'image/png'
 				, name: `[${rowIndex+1}, ${columnIndex+1}] ${sourceName}`
+				, collectionId
 			}),
 			Flow.upload({
 				base64: prepared.overviewBase64
 				, mimeType: 'image/png'
 				, name: sourceName
+				, collectionId
 			})
 		]);
 		if (cancellation.cancelled) {
@@ -344,6 +346,7 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 					referenceImageMediaIds: [local.mediaId, global.mediaId],
 					aspectRatio
 					, modelDisplayName: options.ModelDisplayName
+					, collectionId
 				});
 				if (cancellation.cancelled) {
 					throw new DOMException('Generation cancelled', 'AbortError');
@@ -432,6 +435,7 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 		let completed=0;
 		let native=null;
 		try {
+			let collectionId=(await (Flow.collections).create({title:'Tiled Upscale '+new Date().toISOString()})).collectionId;
 			for (let index=0; index<total; index++) {
 				if (cancellation.cancelled) {
 					throw new DOMException('Generation cancelled', 'AbortError');
@@ -457,7 +461,7 @@ var ImageGenerationService=Function.extend(FlowImageService, function () {
 					let row=Math.floor(index/count);
 					let column=index%count;
 					jobs.push(
-						$this.GeneratePanel(paddedImage, preparedPanels[index], markerColor, aspectRatio, options, cancellation, cv).then(
+						$this.GeneratePanel(paddedImage, preparedPanels[index], markerColor, aspectRatio, options, cancellation, cv, collectionId).then(
 							function (panel) {
 								if (!cancellation.cancelled) {
 									generatedPanels[index]=panel;
