@@ -1,49 +1,49 @@
-# FlowerX 🌸 — A Canvas and Flow Image Creation Workspace
+# FlowerX 🌸 — Canvas 與 Flow 影像創作工作空間
 
-**FlowerX** brings digital drawing, image editing, and Flow image generation into one workspace. Start with a blank canvas, import an image to refine, or use your canvas and reference images to explore new results with Flow.
+**FlowerX** 將數位繪圖、影像編輯與 Flow 影像生成整合在同一個工作空間。你可以從空白畫布開始、匯入影像進行編修，或運用畫布和參考影像，透過 Flow 探索新的成果。
 
-### [🌸 Open FlowerX in Flow](https://flow.google.com/shared/tool/1d4e1d2c-f048-42d9-b8de-9c897cf1bf6a)
+### [🌸 在 Flow 中開啟 FlowerX](https://flow.google.com/shared/tool/1d4e1d2c-f048-42d9-b8de-9c897cf1bf6a)
 
-[☕ Buy me a coffee via PayPal](https://paypal.me/kenkin360)
+[☕ 透過 PayPal 請我喝杯咖啡](https://paypal.me/kenkin360)
 
-## ✨ Core Features
+## ✨ 主要功能
 
-### 🎨 Digital Canvas Toolkit
+### 🎨 數位畫布工具
 
-- **Drawing brushes:** Create strokes and textures with the pencil and Advanced Spray Brush, including multiple spray modes.
-- **Lines, shapes, and text:** Add straight lines, Bézier curves, rectangles, ellipses, and editable text.
-- **Selection and color:** Work on specific areas with rectangular selection, the eyedropper, and flood fill.
-- **Editing history:** Undo and redo changes, clear the canvas, flip content horizontally or vertically, and zoom in for detail work.
-- **Multiple windows and cross-image clipboard:** Open several images at once. Copy a selected region or canvas object from one FlowerX editor window and paste it into another for further editing.
-- **Image output:** Download the finished canvas as a PNG or save it through Flow.
+- **繪圖筆刷：** 使用鉛筆和進階噴槍筆刷繪製筆觸與紋理，並可選擇多種噴灑模式。
+- **線條、形狀與文字：** 新增直線、貝茲曲線、矩形、橢圓與可編輯的文字。
+- **選取與顏色：** 使用矩形選取、滴管和油漆桶填色，處理畫布上的特定區域。
+- **編輯紀錄：** 復原與重做變更、清空畫布、水平或垂直翻轉內容，以及縮放檢視。
+- **多視窗與跨影像剪貼簿：** 同時開啟多張影像，將一個 FlowerX 編輯器視窗中的選取區域或畫布物件複製並貼到另一個視窗中編輯。
+- **影像輸出：** 將完成的畫布下載為 PNG，或透過 Flow 儲存。
 
-### 🤖 Creating with Flow
+### 🤖 使用 Flow 生成影像
 
-The PromptBox lets you choose a model, aspect ratio, and output mode, and add reference images. You can sketch or arrange a composition on the canvas, then use that work as input for Flow image generation.
+PromptBox 可讓你選擇模型、長寬比和輸出模式，並加入參考影像。你可以先在畫布上繪製草圖或安排構圖，再將其作為 Flow 影像生成的輸入。
 
-## 🧪 Experimental Feature: Tiled Upscale
+## 🧪 實驗功能：分塊放大
 
-**Tiled Upscale / Tile Refine** prepares an image in overlapping sections so Flow can generate detail for each section before FlowerX combines the results.
+**分塊放大（Tiled Upscale / Tile Refine）** 會將影像切分成相互重疊的區塊，供 Flow 分別生成細節，再由 FlowerX 合併結果。
 
-1. **Split the image:** The 2K, 4K, and 8K modes divide the canvas into overlapping tiles.
-2. **Create two references per tile:** FlowerX prepares a local image of the tile and an overview image marking its position in the full composition.
-3. **Upload to Flow Assets:** Both reference images are uploaded to the user's Flow Assets library for use during generation.
-4. **Combine the results:** FlowerX processes the generated tiles and blends their overlapping edges into a complete image.
+1. **切分影像：** 2K、4K 和 8K 模式會將畫布切分成相互重疊的區塊。
+2. **為每個區塊建立兩張參考影像：** FlowerX 會準備該區塊的局部影像，以及標示其在完整構圖中位置的總覽影像。
+3. **上傳至 Flow Assets：** 兩張參考影像都會上傳至使用者的 Flow Assets 媒體庫，供生成時使用。
+4. **合併結果：** FlowerX 處理生成後的區塊，並融合其重疊邊緣，組合成完整影像。
 
-| Mode | Tiles | Reference images uploaded to Assets |
+| 模式 | 區塊數 | 上傳至 Flow Assets 的參考影像數 |
 | --- | ---: | ---: |
 | 2K | 4 | 8 |
 | 4K | 16 | 32 |
 | 8K | 64 | 128 |
 
-`Default` uses the standard image generation flow without tiling.
+`Default` 使用不分塊的標準影像生成流程。
 
-> **Experimental feature:** Because tiles are generated separately, results may show color shifts, visible seams, inconsistent textures, or changes to local details. Review the completed image and use the canvas tools to make any needed corrections.
+> **實驗功能：** 由於各區塊分別生成，結果可能出現色彩偏移、可見的接縫、紋理不一致或局部細節改變。請檢查完成的影像，並視需要使用畫布工具修正。
 
-## ⚡ Modular Architecture
+## ⚡ 模組化架構
 
-- **React** provides the interface and connects the editor to its Flow host.
-- **Fabric.js** handles canvas objects and drawing interactions.
-- **OpenCV.js** assists with image analysis during tiled generation. Overlapping tiles are blended using Canvas.
-- **`Function.extend.js`** provides the project's class and inheritance structure.
-- **`Module.js` and `Bundle.js`** load the editor's tools and view templates at runtime.
+- **React** 提供使用者介面，並將編輯器連接至其 Flow Host。
+- **Fabric.js** 處理畫布物件與繪圖操作。
+- **OpenCV.js** 協助分塊生成時的影像分析；重疊區塊則使用 Canvas 進行融合。
+- **`Function.extend.js`** 提供專案的類別與繼承結構。
+- **`Module.js` 與 `Bundle.js`** 在執行期間載入編輯器的工具與檢視範本。
