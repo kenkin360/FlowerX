@@ -2,7 +2,7 @@
 
 **FlowerX** 將數位繪圖、影像編輯與 Flow 影像生成整合在同一個工作空間。你可以從空白畫布開始、匯入影像進行編修，或運用畫布和參考影像，透過 Flow 探索新的成果。
 
-### [🌸 在 Flow 中開啟 FlowerX](https://flow.google.com/shared/tool/1d4e1d2c-f048-42d9-b8de-9c897cf1bf6a)
+### [🌸 在 Flow 中開啟 FlowerX](https://flow.google.com/shared/tool/b2b73b9f-3d22-419a-9da7-0fdc8f6cf0d7)
 
 [☕ 透過 PayPal 請我喝杯咖啡](https://paypal.me/kenkin360)
 
