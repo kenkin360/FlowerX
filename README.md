@@ -2,7 +2,7 @@
 
 **FlowerX** brings digital drawing, image editing, and Flow image generation into one workspace. Start with a blank canvas, import an image to refine, or use your canvas and reference images to explore new results with Flow.
 
-### [🌸 Open FlowerX in Flow](https://flow.google.com/shared/tool/1d4e1d2c-f048-42d9-b8de-9c897cf1bf6a)
+### [🌸 Open FlowerX in Flow](https://flow.google.com/shared/tool/b2b73b9f-3d22-419a-9da7-0fdc8f6cf0d7)
 
 [☕ Buy me a coffee via PayPal](https://paypal.me/kenkin360)
 
