@@ -1,3 +1,5 @@
+import './Function.extend.js';
+
 var Resource=Function.extend(Object, function () {
 	var _=this(Resource);
 	Resource=_[Resource];
@@ -229,3 +231,5 @@ var Resource=Function.extend(Object, function () {
 	Resource.Picture=Picture;
 	Resource.Binary=Binary;
 });
+
+export { Resource };
