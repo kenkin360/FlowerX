@@ -4,6 +4,8 @@
 
 ### [🌸 Open FlowerX in Flow](https://flow.google.com/shared/tool/1d4e1d2c-f048-42d9-b8de-9c897cf1bf6a)
 
+[☕ Buy me a coffee via PayPal](https://paypal.me/kenkin360)
+
 ## ✨ Core Features
 
 ### 🎨 Digital Canvas Toolkit
